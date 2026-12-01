@@ -4,6 +4,7 @@
   "private": true,
   "description": "Static downloads for PhoneHub on Alibaba Cloud ESA Pages",
   "scripts": {
-    "build": "node scripts/stage-pages.mjs"
+    "build": "node scripts/stage-pages.mjs",
+    "retain": "node scripts/retain-releases.mjs"
   }
 }
