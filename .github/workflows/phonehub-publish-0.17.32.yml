@@ -20,17 +20,23 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          package="$RUNNER_TEMP/phonehub-public.zip"
-          parts="$RUNNER_TEMP/phonehub-release-parts"
-          mkdir -p "$parts"
-          export PARTS_URL='https://data.tmd.pet/phonehub-release-stage-4b90fd67c1da4b23ae498ed97686b3ef' PARTS_DIRECTORY="$parts"
-          curl -fLsS --retry 2 --max-time 25 "$PARTS_URL/parts.sha256" -o "$parts/parts.sha256"
-          seq -w 0 27 | xargs -P 7 -I % bash -ec 'name="release-part-$1"; curl -fLsS --retry 2 --max-time 65 "$PARTS_URL/$name" -o "$PARTS_DIRECTORY/$name"' _ %
-          (cd "$parts" && sha256sum -c parts.sha256)
-          cat "$parts"/release-part-[0-9][0-9] > "$package"
-          echo '0fb182d00d2f5818ee45a973960274b8c76f8abadb2ca06283da376f1a16ef5a  '"$package" | sha256sum -c -
           out="$RUNNER_TEMP/phonehub-public"
-          unzip -q "$package" -d "$out"
+          mkdir -p "$out/pages/phonehub/components"
+          root='https://data.tmd.pet/phonehub-release-stage-4b90fd67c1da4b23ae498ed97686b3ef'
+          runtime=runtime-760d2477f837804fefaba343300bd0258f114c354887ca81523026946246a37b.zip
+          libraries=libraries-8939e39a296ae4670b3bbc85c10d21daa6110448575525c504d5aff884d6f418.zip
+          for file in "$runtime" "$libraries"; do
+            url="https://github.com/popowk/data/releases/download/phonehub-components/$file"
+            curl -fLsS --retry 16 --retry-max-time 220 --retry-all-errors --retry-delay 8 --connect-timeout 10 --max-time 50 "$url" -o "$out/$file"
+            digest=$(basename "$file" .zip | cut -d- -f2)
+            echo "$digest  $out/$file" | sha256sum -c -
+          done
+          component="$out/pages/phonehub/components/$(basename "$libraries" .zip)"
+          mkdir -p "$component"
+          curl -fLsS --retry 3 --max-time 60 "$root/esa-launcher.exe" -o "$out/pages/phonehub/PhoneHub.exe"
+          curl -fLsS --retry 3 --max-time 30 "$root/pages-assets.json" -o "$out/pages/pages-assets.json"
+          curl -fLsS --retry 3 --max-time 30 "$root/pages-library-parts.json" -o "$component/parts.json"
+          echo "e0c6f5d95052f5a905d48550ee5b6fab2588ac3652861a6bbaac31ba0b1f0b0a  $out/pages/pages-assets.json" | sha256sum -c -
           test "$(jq -r .version pages-assets.json)" = 0.17.31
           test "$(jq -r .version "$out/pages/pages-assets.json")" = 0.17.32
           install -m 0644 "$out/pages/phonehub/PhoneHub.exe" public/phonehub/PhoneHub.exe
