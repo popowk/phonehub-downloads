@@ -1,7 +1,0 @@
-{
-  "installCommand": "",
-  "buildCommand": "npm run build",
-  "assets": {
-    "directory": "./dist"
-  }
-}
