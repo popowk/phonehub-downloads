@@ -4,6 +4,6 @@
   "private": true,
   "description": "Static downloads for PhoneHub on Alibaba Cloud ESA Pages",
   "scripts": {
-    "build": "node -e \"console.log('Static assets in public are ready')\""
+    "build": "node scripts/stage-pages.mjs"
   }
 }
