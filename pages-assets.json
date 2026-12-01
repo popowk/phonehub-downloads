@@ -1,12 +1,7 @@
 {
   "schema": 1,
-  "version": "0.17.31",
+  "version": "0.17.32",
   "files": [
-    {
-      "path": "phonehub/PhoneHub.exe",
-      "size": 3431936,
-      "sha256": "24b346768348c7ecf731f5257eb1fd54d482b185d75a9f67ae585266c3f10c1b"
-    },
     {
       "path": "phonehub/components/agent-7b381f1afa1cd828ca462d4fdb00c93a3de3348777257a19355ab357579687c2.zip",
       "size": 5087609,
@@ -18,24 +13,29 @@
       "sha256": "d26ab8c359818ddf20462a9b53091db7ec2ee8e55d8c744e68ff7a78f78c9701"
     },
     {
-      "path": "phonehub/components/libraries-1bead3d9e0e9b2537ff3a64bf2f5cc85d4528066b7dc3ef280eac36089bd9271/part-01.bin",
+      "path": "phonehub/components/libraries-8939e39a296ae4670b3bbc85c10d21daa6110448575525c504d5aff884d6f418/part-01.bin",
       "size": 20971520,
       "sha256": "0bc3d77e3d0d82c044824a50a7394c57d4673c3f903535578bd650bd16ca601e"
     },
     {
-      "path": "phonehub/components/libraries-1bead3d9e0e9b2537ff3a64bf2f5cc85d4528066b7dc3ef280eac36089bd9271/part-02.bin",
-      "size": 18661514,
-      "sha256": "82b5300d43b42cc88d9441b6268284c026058933a1b7c3a30564e2e03aefe897"
+      "path": "phonehub/components/libraries-8939e39a296ae4670b3bbc85c10d21daa6110448575525c504d5aff884d6f418/part-02.bin",
+      "size": 18662523,
+      "sha256": "d1a2279327296135a9bc647242cd9cee50c32d2df2d512c0c0a55daafb91ac2b"
     },
     {
-      "path": "phonehub/components/libraries-1bead3d9e0e9b2537ff3a64bf2f5cc85d4528066b7dc3ef280eac36089bd9271/parts.json",
+      "path": "phonehub/components/libraries-8939e39a296ae4670b3bbc85c10d21daa6110448575525c504d5aff884d6f418/parts.json",
       "size": 522,
-      "sha256": "fd556015b0f80149b864db1c7855c8d41fbd8316b7fe557c95fab11aede332be"
+      "sha256": "183242db0a12a7065c55b1c0096acfc5c9f07f612ad577c356a2005902704db2"
     },
     {
-      "path": "phonehub/components/runtime-1e0ea0bb67b85d85bd94643b5c8142a9fc3f8667268a01c74814c91bd044c3ad.zip",
-      "size": 10405979,
-      "sha256": "1e0ea0bb67b85d85bd94643b5c8142a9fc3f8667268a01c74814c91bd044c3ad"
+      "path": "phonehub/components/runtime-760d2477f837804fefaba343300bd0258f114c354887ca81523026946246a37b.zip",
+      "size": 10408860,
+      "sha256": "760d2477f837804fefaba343300bd0258f114c354887ca81523026946246a37b"
+    },
+    {
+      "path": "phonehub/PhoneHub.exe",
+      "size": 3432960,
+      "sha256": "a55cf07be1760c66d61ea955aa93363ddd7b2388e79fea2a9df987d5bf11866a"
     }
   ]
 }
