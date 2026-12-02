@@ -1,0 +1,51 @@
+name: PhoneHub V0.17.38 release staging
+on:
+  push:
+    branches: [phonehub-publish-0.17.38]
+permissions:
+  contents: write
+jobs:
+  stage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: refs/heads/main
+          fetch-depth: 0
+      - name: Validate and stage release
+        shell: bash
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/phonehub-public"
+          mkdir -p "$out/pages/phonehub/components"
+          root='https://data.tmd.pet/phonehub-release-stage-7c2ac2ad0bd044189b2b62b04f89dad1'
+          test "$(git rev-parse HEAD)" = 8c8e3899eae35cf04f20a5a398ba382f9e44663e
+          curl -fLsS --retry 3 --max-time 180 "$root/public.zip" -o "$out/public.zip"
+          echo "b5bc7df545f38513f368ee34cef79550b76466abbf9ab72d06c036261a197d67  $out/public.zip" | sha256sum -c -
+          unzip -q "$out/public.zip" -d "$out"
+          echo "ac7e29a90c321bcc5b27f2c06d2fc7ac7798634196f96eba15289fd35c3e27b2  $out/runtime-ac7e29a90c321bcc5b27f2c06d2fc7ac7798634196f96eba15289fd35c3e27b2.zip" | sha256sum -c -
+          mv "$out/esa-PhoneHub.exe" "$out/pages/phonehub/PhoneHub.exe"
+          mv "$out/pages-assets.json" "$out/pages/pages-assets.json"
+          echo "6c9f3b464cd4fd37f95c646ca3941ba676093ad1e702499be867bdd93f21186b  $out/pages/pages-assets.json" | sha256sum -c -
+          test "$(jq -r .version pages-assets.json)" = 0.17.37
+          test "$(jq -r .version "$out/pages/pages-assets.json")" = 0.17.38
+          install -m 0644 "$out/pages/phonehub/PhoneHub.exe" public/phonehub/PhoneHub.exe
+          install -m 0644 "$out"/runtime-*.zip public/phonehub/components/
+          install -m 0644 "$out/pages/pages-assets.json" pages-assets.json
+          npm run retain
+          npm run build
+          test "$(jq -r .version pages-previous.json)" = 0.17.37
+          test ! -e dist/phonehub/versions/0.17.35/PhoneHub.exe
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- pages-assets.json pages-previous.json public/phonehub
+          git commit -m "Publish PhoneHub V0.17.38 and retain V0.17.37"
+          git push origin HEAD:refs/heads/phonehub-ready-0.17.38 || {
+            git fetch origin refs/heads/phonehub-ready-0.17.38
+            test "$(git rev-parse 'HEAD^{tree}')" = "$(git rev-parse 'FETCH_HEAD^{tree}')"
+          }
+          git rev-parse HEAD
