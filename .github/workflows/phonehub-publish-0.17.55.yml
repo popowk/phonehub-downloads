@@ -1,0 +1,65 @@
+name: PhoneHub V0.17.55 release staging
+on:
+  push:
+    branches: [phonehub-publish-0.17.55]
+permissions:
+  contents: write
+jobs:
+  stage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: refs/heads/main
+          fetch-depth: 0
+      - name: Validate and stage release
+        shell: bash
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/phonehub-public"
+          mkdir -p "$out/pages/phonehub/components"
+          root='https://data.tmd.pet/phonehub-release-stage-553730a4f6454df38a7703c6b53ad1fe'
+          test "$(git rev-parse HEAD)" = 9a93ec9f1b76700d14a281cb8166907ebb5c9627
+          curl -fLsS --retry 3 --max-time 180 "$root/public.zip" -o "$out/public.zip"
+          echo "807d0b88cffc3e17dafc376d962dab91d089afdb674cc7e6be71efbe8fe14fc4  $out/public.zip" | sha256sum -c -
+          unzip -q "$out/public.zip" -d "$out"
+          if [[ -f "$out/runtime-a5d1d46215cfa861d516c095b90eca458441799c329a68243290df76b945fb94.zip" ]]; then
+            echo "a5d1d46215cfa861d516c095b90eca458441799c329a68243290df76b945fb94  $out/runtime-a5d1d46215cfa861d516c095b90eca458441799c329a68243290df76b945fb94.zip" | sha256sum -c -
+          fi
+          mv "$out/pages-assets.json" "$out/pages/pages-assets.json"
+          echo "c3cf359644cfae551abc9661ec494e0b651a1af25968faf2524e08a61c7e9d38  $out/pages/pages-assets.json" | sha256sum -c -
+          test "$(jq -r .version pages-assets.json)" = 0.17.54
+          test "$(jq -r .version "$out/pages/pages-assets.json")" = 0.17.55
+          if [[ -f "$out/esa-PhoneHub.exe" ]]; then install -m 0644 "$out/esa-PhoneHub.exe" public/phonehub/PhoneHub.exe; fi
+          echo "65bb70d712ae040a6430efce9f8eab1514df6fa6b6eaf98b0c655f1e30fbb01a  public/phonehub/PhoneHub.exe" | sha256sum -c -
+          shopt -s nullglob
+          for bundle in "$out"/{runtime,workbench,libraries,assets,agent}-*.zip; do
+            name=$(basename "${bundle%.zip}")
+            index="$out/pages/phonehub/components/$name/parts.json"
+            if [[ -f "$index" ]]; then
+              target="public/phonehub/components/$name"
+              mkdir -p "$target"
+              split --bytes=20971520 --numeric-suffixes=1 --suffix-length=2 --additional-suffix=.bin "$bundle" "$target/part-"
+              install -m 0644 "$index" "$target/parts.json"
+            else
+              install -m 0644 "$bundle" public/phonehub/components/
+            fi
+          done
+          install -m 0644 "$out/pages/pages-assets.json" pages-assets.json
+          npm run retain
+          npm run build
+          test "$(jq -r .version pages-previous.json)" = 0.17.54
+          test ! -e dist/phonehub/versions/0.17.53/PhoneHub.exe
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- pages-assets.json pages-previous.json public/phonehub
+          git commit -m "Publish PhoneHub V0.17.55 and retain V0.17.54"
+          git push origin HEAD:refs/heads/phonehub-ready-0.17.55 || {
+            git fetch origin refs/heads/phonehub-ready-0.17.55
+            test "$(git rev-parse 'HEAD^{tree}')" = "$(git rev-parse 'FETCH_HEAD^{tree}')"
+          }
+          git rev-parse HEAD
