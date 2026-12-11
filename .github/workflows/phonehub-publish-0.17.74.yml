@@ -1,0 +1,86 @@
+name: PhoneHub V0.17.74 release staging
+on:
+  push:
+    branches: [phonehub-publish-0.17.74]
+permissions:
+  contents: write
+jobs:
+  stage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: refs/heads/main
+          fetch-depth: 0
+      - name: Validate and stage release
+        shell: bash
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/phonehub-public"
+          mkdir -p "$out/pages/phonehub/components"
+          root='https://data.tmd.pet/phonehub-release-stage-ccdd4a0d69884cc690c5d8299fcabefd'
+          test "$(git rev-parse HEAD)" = 1aa3f6fb1062c2f2dca969320be1d30342a905f8
+          curl -fLsS --retry 3 --max-time 180 "$root/public.zip" -o "$out/public.zip"
+          echo "573141f0f70f1950d2aa1f0d27f4a37f83cb23f46816934786a4084ef559ba6a  $out/public.zip" | sha256sum -c -
+          unzip -q "$out/public.zip" -d "$out"
+          if [[ -f "$out/runtime-d8b82c6def56f1ce538057258176432f7db1312d82b42e3a917b67f47e987492.zip" ]]; then
+            echo "d8b82c6def56f1ce538057258176432f7db1312d82b42e3a917b67f47e987492  $out/runtime-d8b82c6def56f1ce538057258176432f7db1312d82b42e3a917b67f47e987492.zip" | sha256sum -c -
+          fi
+          mv "$out/pages-assets.json" "$out/pages/pages-assets.json"
+          echo "f99f0db81a229bd88ed2aee692c0abe61c7aab70d249daf462465406e12b8984  $out/pages/pages-assets.json" | sha256sum -c -
+          test "$(jq -r .version pages-assets.json)" = 0.17.73
+          test "$(jq -r .version "$out/pages/pages-assets.json")" = 0.17.74
+          if [[ -f "$out/esa-PhoneHub.exe" ]]; then install -m 0644 "$out/esa-PhoneHub.exe" public/phonehub/PhoneHub.exe; fi
+          echo "4cd449a4423c9a20f38cd38e63d92499ed4e9d31c9b88d400215488fb8c19f25  public/phonehub/PhoneHub.exe" | sha256sum -c -
+          shopt -s nullglob
+          for bundle in "$out"/{runtime,workbench,libraries,assets,agent}-*.zip; do
+            name=$(basename "${bundle%.zip}")
+            index="$out/pages/phonehub/components/$name/parts.json"
+            if [[ -f "$index" ]]; then
+              target="public/phonehub/components/$name"
+              mkdir -p "$target"
+              split --bytes=20971520 --numeric-suffixes=1 --suffix-length=2 --additional-suffix=.bin "$bundle" "$target/part-"
+              install -m 0644 "$index" "$target/parts.json"
+            else
+              install -m 0644 "$bundle" public/phonehub/components/
+            fi
+          done
+          install -m 0644 "$out/pages/pages-assets.json" pages-assets.json
+          npm run retain
+          npm run build
+          test "$(jq -r .version pages-previous.json)" = 0.17.73
+          test ! -e dist/phonehub/versions/0.17.72/PhoneHub.exe
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- pages-assets.json pages-previous.json public/phonehub
+          git commit -m "Publish PhoneHub V0.17.74 and retain V0.17.73"
+          git push origin HEAD:refs/heads/phonehub-ready-0.17.74 || {
+            git fetch origin refs/heads/phonehub-ready-0.17.74
+            test "$(git rev-parse 'HEAD^{tree}')" = "$(git rev-parse 'FETCH_HEAD^{tree}')"
+          }
+          git rev-parse HEAD
+
+      - name: Activate mirror after the authorized core release
+        shell: bash
+        run: |
+          set -euo pipefail
+          marker='https://data.tmd.pet/phonehub-release-stage-ccdd4a0d69884cc690c5d8299fcabefd/ready-0.17.74.txt'
+          ready=''
+          for attempt in $(seq 1 230); do
+            ready=$(curl -fLs --max-time 5 --connect-timeout 4 -H 'Cache-Control: no-cache' "$marker?attempt=$attempt" || true)
+            [[ "$ready" == 'core-beta-0.17.74-published' ]] && break
+            sleep 3
+          done
+          test "$ready" = 'core-beta-0.17.74-published'
+          git fetch origin main
+          current=$(git rev-parse FETCH_HEAD)
+          if [[ "$current" != "$(git rev-parse HEAD)" ]]; then
+            test "$current" = '1aa3f6fb1062c2f2dca969320be1d30342a905f8'
+            git push origin HEAD:refs/heads/main
+          fi
+          test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$(git rev-parse HEAD)"
+
