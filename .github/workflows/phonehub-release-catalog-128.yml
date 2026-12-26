@@ -130,3 +130,4 @@ jobs:
           fi
           test "$(current_digest)" = "sha256:$expected"
           echo "Public catalog V0.17.128 is active."
+
