@@ -83,3 +83,4 @@ jobs:
             test "$current" = 'a5e5172b0bab29ef7eb539fd336540b0bf064e0e'
             bash scripts/publish-sealed.sh
           fi
+
